@@ -25,7 +25,7 @@ from enum import Enum
 from dataclasses import dataclass
 import pandas as pd
 
-from .nq_stats_analyzer import NQStatsAnalyzer
+from ..strategies.advanced.nq_stats_analyzer import NQStatsAnalyzer
 
 logger = logging.getLogger(__name__)
 
@@ -250,7 +250,7 @@ class HourSegmentAgent(BaseNQStatsAgent):
 
     def generate_signal(self, data: pd.DataFrame, analysis: Dict,
                        current_time: datetime) -> Optional[AgentSignal]:
-        """Generate retracement signal"""
+        """Generate retracement signal based on sweep detection"""
         hour_stats = analysis.get('hour_stats', {})
         if not hour_stats.get('available'):
             return None
@@ -262,18 +262,62 @@ class HourSegmentAgent(BaseNQStatsAgent):
         if retracement_prob < self.min_probability:
             return None
 
-        # Simple logic: Check if we swept previous hour high/low
-        # In production, implement full sweep detection
         current_price = float(data['close'].iloc[-1])
-
-        # Get hour open
-        hour = current_time.hour
-        minute = current_time.minute
-
-        # Placeholder: In real implementation, detect sweep and trade retracement
-        # For now, return monitoring signal
-
-        return None  # Implement sweep detection logic
+        
+        # Detect sweep of previous hour's high/low and retracement
+        # Get previous hour's range from data
+        if len(data) < 12:  # Need at least 1 hour of 5-min bars
+            return None
+            
+        # Calculate previous hour's high/low (last 12 bars = 1 hour of 5-min data)
+        prev_hour_data = data.iloc[-24:-12] if len(data) >= 24 else data.iloc[:len(data)//2]
+        if len(prev_hour_data) == 0:
+            return None
+            
+        previous_high = float(prev_hour_data['high'].max())
+        previous_low = float(prev_hour_data['low'].min())
+        
+        # Current hour data (last 12 bars)
+        current_hour_data = data.iloc[-12:]
+        current_high = float(current_hour_data['high'].max())
+        current_low = float(current_hour_data['low'].min())
+        
+        # Detect sweep and retracement
+        swept_high = current_high > previous_high and current_price < previous_high
+        swept_low = current_low < previous_low and current_price > previous_low
+        
+        if swept_high:
+            # Swept high and retraced back - bearish signal
+            return AgentSignal(
+                agent_name=self.name,
+                signal_type='SHORT',
+                probability=retracement_prob,
+                confidence=retracement_prob * 0.9,
+                entry_price=current_price,
+                stop_loss=current_high + (current_high - previous_low) * 0.1,
+                take_profit=previous_low,
+                position_size=self._calculate_position_size(retracement_prob),
+                timestamp=current_time,
+                reasoning=f"Swept previous hour high ({previous_high:.2f}) and retraced. Retracement probability: {retracement_prob*100:.1f}%",
+                metadata={'sweep_type': 'high', 'previous_high': previous_high, 'previous_low': previous_low}
+            )
+        elif swept_low:
+            # Swept low and retraced back - bullish signal
+            return AgentSignal(
+                agent_name=self.name,
+                signal_type='LONG',
+                probability=retracement_prob,
+                confidence=retracement_prob * 0.9,
+                entry_price=current_price,
+                stop_loss=current_low - (previous_high - current_low) * 0.1,
+                take_profit=previous_high,
+                position_size=self._calculate_position_size(retracement_prob),
+                timestamp=current_time,
+                reasoning=f"Swept previous hour low ({previous_low:.2f}) and retraced. Retracement probability: {retracement_prob*100:.1f}%",
+                metadata={'sweep_type': 'low', 'previous_high': previous_high, 'previous_low': previous_low}
+            )
+        
+        return None
 
 
 class RTHBreakAgent(BaseNQStatsAgent):

@@ -286,17 +286,21 @@ def main():
 
     # Tips
     print_header("COORDINATION MODES")
-    print("\n1. best_signal - Take highest probability signal")
+    active_mode = config.get('coordination_mode', 'confluence_voting')
+    
+    best_signal_active = " ✅ (active)" if active_mode == 'best_signal' else ""
+    print(f"\n1. best_signal - Take highest probability signal{best_signal_active}")
     print("   • Simple and conservative")
     print("   • One trade at a time")
     print("   • Good for beginners")
 
-    print("\n2. confluence_voting - Combine agreeing signals")
+    confluence_active = " ✅ (active)" if active_mode == 'confluence_voting' else ""
+    print(f"\n2. confluence_voting - Combine agreeing signals{confluence_active}")
     print("   • Balanced approach")
     print("   • Scales size with agreement")
-    print("   • Currently active mode ✅")
 
-    print("\n3. portfolio_diversification - Trade multiple simultaneously")
+    portfolio_active = " ✅ (active)" if active_mode == 'portfolio_diversification' else ""
+    print(f"\n3. portfolio_diversification - Trade multiple simultaneously{portfolio_active}")
     print("   • Advanced strategy")
     print("   • Maximum edge capture")
     print("   • Requires more capital")

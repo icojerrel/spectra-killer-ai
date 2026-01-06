@@ -462,4 +462,4 @@ print("✅ Calibration complete!")
 
 **Remember:** Calibration is an ongoing process. Monitor performance and recalibrate quarterly or when market regime changes significantly.
 
-*Last Updated: November 2025*
+*Last Updated: January 2026*

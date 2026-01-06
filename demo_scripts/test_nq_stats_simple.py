@@ -74,7 +74,7 @@ for i, signal in enumerate(signals[:3], 1):
 
 # Check confidence
 confidence = results.get('overall_confidence', {})
-print(f"\n📈 Overall Confidence:")
+print("\n📈 Overall Confidence:")
 print(f"   Score: {confidence.get('score', 0)*100:.1f}%")
 print(f"   Level: {confidence.get('level', 'N/A')}")
 print(f"   Recommendation: {confidence.get('recommendation', 'N/A')}")

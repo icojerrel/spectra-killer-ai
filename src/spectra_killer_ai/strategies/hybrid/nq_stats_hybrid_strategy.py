@@ -79,7 +79,8 @@ class NQStatsHybridStrategy:
             # 3. Combine analyses
             combined_signal = self._combine_signals(
                 technical_analysis,
-                nq_stats_analysis
+                nq_stats_analysis,
+                data
             )
 
             return {
@@ -100,13 +101,14 @@ class NQStatsHybridStrategy:
                 'timestamp': datetime.now().isoformat()
             }
 
-    def _combine_signals(self, technical: Dict, nq_stats: Dict) -> Dict:
+    def _combine_signals(self, technical: Dict, nq_stats: Dict, data: pd.DataFrame) -> Dict:
         """
         Combine technical and NQ Stats signals
 
         Args:
             technical: Technical analysis results
             nq_stats: NQ Stats analysis results
+            data: OHLCV DataFrame for current price extraction
 
         Returns:
             Combined signal with direction, confidence, and parameters

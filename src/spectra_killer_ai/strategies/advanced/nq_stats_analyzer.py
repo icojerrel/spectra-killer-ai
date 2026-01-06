@@ -896,7 +896,7 @@ class NQStatsAnalyzer:
                 if len(hour_data) > 0:
                     return hour_data['open'].iloc[0]
             return None
-        except:
+        except Exception:
             return None
 
     def _get_rth_open(self, data: pd.DataFrame, current_time: datetime) -> Optional[float]:
@@ -907,7 +907,7 @@ class NQStatsAnalyzer:
             if len(rth_data) > 0:
                 return rth_data['open'].iloc[0]
             return None
-        except:
+        except Exception:
             return None
 
     def _get_previous_rth_range(self, data: pd.DataFrame, current_time: datetime) -> Tuple[Optional[float], Optional[float]]:
@@ -920,7 +920,7 @@ class NQStatsAnalyzer:
             if len(prev_rth_data) > 0:
                 return prev_rth_data['high'].max(), prev_rth_data['low'].min()
             return None, None
-        except:
+        except Exception:
             return None, None
 
     def _get_hour_open(self, data: pd.DataFrame, current_time: datetime, hour: int) -> Optional[float]:
@@ -931,7 +931,7 @@ class NQStatsAnalyzer:
             if len(hour_data) > 0:
                 return hour_data['open'].iloc[0]
             return None
-        except:
+        except Exception:
             return None
 
     def _get_hour_close(self, data: pd.DataFrame, current_time: datetime, hour: int) -> Optional[float]:
@@ -943,7 +943,7 @@ class NQStatsAnalyzer:
             if len(hour_data) > 0:
                 return hour_data['close'].iloc[-1]
             return None
-        except:
+        except Exception:
             return None
 
     def _get_price_at_time(self, data: pd.DataFrame, target_time: datetime) -> Optional[float]:
@@ -954,7 +954,7 @@ class NQStatsAnalyzer:
             if len(time_data) > 0:
                 return time_data['close'].iloc[0]
             return None
-        except:
+        except Exception:
             return None
 
     def _get_session_range(self, data: pd.DataFrame, current_time: datetime, session: SessionType) -> Tuple[Optional[float], Optional[float]]:
@@ -983,7 +983,7 @@ class NQStatsAnalyzer:
             if len(session_data) > 0:
                 return session_data['high'].max(), session_data['low'].min()
             return None, None
-        except:
+        except Exception:
             return None, None
 
     def _get_sdev_trading_signal(self, sdev_levels: Dict) -> Optional[NQStatsSignal]:
@@ -1023,7 +1023,7 @@ class NQStatsAnalyzer:
                 )
 
             return None
-        except:
+        except Exception:
             return None
 
     def _get_hour_segment_recommendation(self, segment: int, is_9am_hour: bool) -> str:

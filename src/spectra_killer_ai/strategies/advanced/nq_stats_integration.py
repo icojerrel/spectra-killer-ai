@@ -84,8 +84,9 @@ class NQStatsIntegration:
         Returns:
             Trading recommendation with direction, confidence, and reasoning
         """
-        if not analysis.get('enabled', False):
-            return {'available': False, 'reason': 'NQ Stats disabled'}
+        # Check for missing/invalid analysis - successful analysis contains 'overall_confidence'
+        if not analysis or 'overall_confidence' not in analysis:
+            return {'available': False, 'reason': 'NQ Stats analysis unavailable'}
 
         confidence = analysis.get('overall_confidence', {})
 
@@ -110,8 +111,9 @@ class NQStatsIntegration:
         Returns:
             True if trading is recommended, False otherwise
         """
-        if not self.use_for_filtering or not analysis.get('enabled', False):
-            return True  # Don't filter if disabled
+        # Don't filter if filtering is disabled or analysis is unavailable
+        if not self.use_for_filtering or not analysis or 'overall_confidence' not in analysis:
+            return True
 
         confidence = analysis.get('overall_confidence', {})
         recommendation = confidence.get('recommendation', 'WAIT')

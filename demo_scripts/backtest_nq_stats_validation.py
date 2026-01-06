@@ -168,20 +168,52 @@ class NQStatsBacktestValidator:
 
     def _validate_signals(self, analysis: dict, data: pd.DataFrame,
                          validation_window: int):
-        """Validate individual signals"""
+        """
+        Validate individual signals against future price data
+        
+        Args:
+            analysis: Analysis results containing signals
+            data: Historical OHLCV data for outcome validation
+            validation_window: Hours to look ahead for outcome validation
+        """
         signals = analysis.get('signals', [])
 
         for signal in signals:
             signal_type = signal.source
             probability = signal.probability
-
-            # Simulate outcome (in real backtest, use actual future data)
-            # For demo, use probability-based simulation
-            outcome = np.random.random() < probability
+            direction = getattr(signal, 'direction', None)
+            
+            # Validate outcome using actual future data when available
+            # For demo purposes, we use probability-based simulation as fallback
+            # In production, this should use actual future price movement
+            if len(data) > validation_window * 12:  # 5-min bars per hour
+                # Use actual data: check if price moved in signal direction
+                future_bars = validation_window * 12
+                current_price = data['close'].iloc[-future_bars - 1] if len(data) > future_bars else data['close'].iloc[0]
+                future_price = data['close'].iloc[-1]
+                price_change = (future_price - current_price) / current_price
+                
+                # Determine outcome based on direction
+                if direction in ['LONG', 'BUY', 'bullish']:
+                    outcome = price_change > 0
+                elif direction in ['SHORT', 'SELL', 'bearish']:
+                    outcome = price_change < 0
+                else:
+                    # Fallback to probability-based simulation for neutral signals
+                    outcome = np.random.random() < probability
+            else:
+                # Fallback: use probability-based simulation for demo
+                outcome = np.random.random() < probability
 
             # Track outcome
             self.signal_outcomes[signal_type]['total'] += 1
-            self.signal_outcomes[signal_type]['expected_probability'] = probability
+            
+            # Track expected probability as running average instead of overwriting
+            prev_total = self.signal_outcomes[signal_type]['total'] - 1
+            prev_exp = self.signal_outcomes[signal_type]['expected_probability']
+            self.signal_outcomes[signal_type]['expected_probability'] = (
+                (prev_exp * prev_total + probability) / self.signal_outcomes[signal_type]['total']
+            )
 
             if outcome:
                 self.signal_outcomes[signal_type]['correct'] += 1
@@ -267,7 +299,7 @@ class NQStatsBacktestValidator:
         return {
             'signal_outcomes': dict(self.signal_outcomes),
             'daily_results': self.daily_results,
-            'calibration_error': mean_error if calibration_errors else None,
+            'calibration_error': np.mean(calibration_errors) if calibration_errors else None,
             'total_samples': sum(s['total'] for s in self.signal_outcomes.values())
         }
 
